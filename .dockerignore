@@ -1,0 +1,15 @@
+.git/
+.venv/
+.pytest_cache/
+__pycache__/
+*.py[cod]
+*.egg-info/
+assets/
+tests/
+HUONG_DAN_ZIP_AI.md
+benchmarks/results/*.csv
+benchmarks/results/*.png
+benchmarks/results/*.json
+web/node_modules/
+web/dist/
+web/tsconfig.tsbuildinfo

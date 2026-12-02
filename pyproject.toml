@@ -1,0 +1,31 @@
+[build-system]
+requires = ["setuptools>=68.0"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "pathfill-ai"
+version = "0.1.0"
+description = "PathFill AI: Hamiltonian grid path puzzle with 5 AI solvers and AI Race mode"
+requires-python = ">=3.11"
+dependencies = [
+    "pygame-ce>=2.5",
+    "numpy>=1.26",
+    "matplotlib>=3.8",
+    "pandas>=2.1",
+    "fastapi>=0.115",
+    "uvicorn[standard]>=0.32",
+    "ortools>=9.11",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.0"]
+
+[project.scripts]
+pathfill = "pathfill.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "."]
+testpaths = ["tests"]

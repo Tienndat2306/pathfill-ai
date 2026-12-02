@@ -1,0 +1,12 @@
+.venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.egg-info/
+dist/
+build/
+benchmarks/results/*.csv
+benchmarks/results/*.png
+web/node_modules/
+web/dist/
+web/tsconfig.tsbuildinfo

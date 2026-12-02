@@ -1,0 +1,64 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  :root {
+    --brand-hue: 11;
+    --background: 30 50% 98%;
+    --foreground: 26 15% 15%;
+    --card: 0 0% 100%;
+    --card-foreground: 26 15% 15%;
+    --primary: 11 87% 62%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 37 91% 55%;
+    --accent-foreground: 0 0% 100%;
+    --secondary: 30 20% 94%;
+    --secondary-foreground: 26 15% 20%;
+    --muted: 30 15% 94%;
+    --muted-foreground: 26 10% 45%;
+    --border: 30 15% 88%;
+    --grid-bg: 36 45% 98%;
+    --grid-border: 30 15% 85%;
+    --board-frame: 34 36% 84%;
+    --wall-color: 26 14% 18%;
+    --blocked-bg: 28 14% 26%;
+    --blocked-stripe: 28 12% 33%;
+    --hint: 40 95% 55%;
+  }
+
+  .dark {
+    --brand-hue: 11;
+    --background: 30 8% 13%;
+    --foreground: 30 18% 96%;
+    --card: 30 8% 17%;
+    --card-foreground: 30 18% 96%;
+    --primary: 11 82% 60%;
+    --primary-foreground: 0 0% 100%;
+    --accent: 37 85% 56%;
+    --accent-foreground: 0 0% 100%;
+    --secondary: 30 8% 22%;
+    --secondary-foreground: 30 15% 92%;
+    --muted: 30 8% 22%;
+    --muted-foreground: 30 10% 68%;
+    --border: 30 8% 27%;
+    --grid-bg: 30 8% 19%;
+    --grid-border: 30 10% 30%;
+    --board-frame: 30 10% 28%;
+    --wall-color: 30 22% 84%;
+    --blocked-bg: 28 10% 11%;
+    --blocked-stripe: 28 10% 17%;
+    --hint: 40 90% 60%;
+  }
+}
+
+.blocked-cell-pattern {
+  background-color: hsl(var(--blocked-bg));
+  background-image: repeating-linear-gradient(
+    -45deg,
+    transparent,
+    transparent 5px,
+    hsl(var(--blocked-stripe)) 5px,
+    hsl(var(--blocked-stripe)) 10px
+  );
+}
