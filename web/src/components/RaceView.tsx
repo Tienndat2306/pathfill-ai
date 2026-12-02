@@ -625,7 +625,7 @@ export const RaceView: React.FC<RaceViewProps> = ({
             ) : (
               <div className="flex-1 flex flex-col items-center justify-center text-center py-8 px-3">
                 <p className="text-sm font-medium text-foreground mb-1">
-                  {race.running ? "Race in progress..." : "Ready to race 5 AI solvers"}
+                  {race.running ? "Race in progress..." : `Ready to race ${race.racers.length} AI solvers`}
                 </p>
                 <p className="text-xs text-muted-foreground mb-4">
                   DFS, BFS, A*, Simulated Annealing, and Ant Colony Optimization compete on the

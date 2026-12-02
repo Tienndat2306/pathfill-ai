@@ -34,7 +34,7 @@ from pathfill.web.serializers import compute_hint, deserialize_board, serialize_
 
 app = FastAPI(
     title="PathFill AI API",
-    description="Python backend for PathFill AI (Hamiltonian Path Puzzle & 5-Solver Arena)",
+    description="Python backend for PathFill AI (Hamiltonian Path Puzzle & 10-Solver Arena)",
     version="0.2.0",
 )
 

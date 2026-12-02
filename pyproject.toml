@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "pathfill-ai"
 version = "0.1.0"
-description = "PathFill AI: Hamiltonian grid path puzzle with 5 AI solvers and AI Race mode"
+description = "PathFill AI: Hamiltonian grid path puzzle with 10 AI solvers and AI Race mode"
 requires-python = ">=3.11"
 dependencies = [
     "pygame-ce>=2.5",

@@ -45,7 +45,7 @@ class MenuScreen:
             sx += bw + gap
 
         self.play_btn = Button(pygame.Rect(card.centerx - 170, card.top + 220, 340, 48), "Play Mode (Human + Hint)", accent=ACCENT_BLUE)
-        self.race_btn = Button(pygame.Rect(card.centerx - 170, card.top + 282, 340, 48), "AI Race Mode (5 Solvers)", accent=ACCENT_GREEN)
+        self.race_btn = Button(pygame.Rect(card.centerx - 170, card.top + 282, 340, 48), "AI Race Mode (10 Solvers)", accent=ACCENT_GREEN)
         self.quit_btn = Button(pygame.Rect(card.centerx - 90, card.top + 348, 180, 38), "Quit", accent=ACCENT_AMBER)
         return card
 
@@ -87,7 +87,7 @@ class MenuScreen:
         t_surf = f_title.render("PathFill AI", True, ACCENT_BLUE)
         surface.blit(t_surf, t_surf.get_rect(centerx=card.centerx, top=card.top + 28))
 
-        sub1 = f_sub.render("Constrained Hamiltonian Grid Puzzle & 5-Solver AI Arena", True, TEXT_PRIMARY)
+        sub1 = f_sub.render("Constrained Hamiltonian Grid Puzzle & 10-Solver AI Arena", True, TEXT_PRIMARY)
         surface.blit(sub1, sub1.get_rect(centerx=card.centerx, top=card.top + 76))
 
         sub2 = f_sub.render("Select Difficulty:", True, TEXT_MUTED)
@@ -112,7 +112,7 @@ def launch_app(
 ) -> int:
     """Launch the Pygame desktop application."""
     pygame.init()
-    pygame.display.set_caption("PathFill AI — Hamiltonian Puzzle & 5-Solver Arena")
+    pygame.display.set_caption("PathFill AI — Hamiltonian Puzzle & 10-Solver Arena")
     screen = pygame.display.set_mode((1280, 800), pygame.RESIZABLE)
     clock = pygame.time.Clock()
 
