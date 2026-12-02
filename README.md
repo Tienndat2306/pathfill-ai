@@ -118,7 +118,7 @@ All prefix-based solvers share `solvers/pruning.py` (bitmask flood-fill connecti
 |---|---|---|---|---|
 | **1. Uninformed Search** | **DFS** | Prefix | Deterministic | Explicit stack, forced-move propagation, Warnsdorff ordering, $O(N)$ memory |
 | | **BFS** | Prefix | Deterministic | Level-order FIFO queue + `(pos, mask)` visited map with strict memory cap |
-| **2. Informed / Heuristic Search** | **A\*** | Prefix | Deterministic | Priority queue on $f = g + h$ ($h = \text{rem} + w_1 \cdot \text{dead\_ends} + w_2 \cdot d_{\text{Manhattan}}$)* |
+| **2. Informed / Heuristic Search** | **A\*** | Prefix | Deterministic | Priority queue on $f = g + h$ ($h = \text{rem} + w_1 \cdot \text{dead ends} + w_2 \cdot d_{\text{Manhattan}}$)* |
 | | **IDA\*** | Prefix | Deterministic | Iterative deepening on $f$-threshold — pairs A\* heuristic with $O(N)$ stack memory |
 | | **Beam** | Prefix | Deterministic | Level-by-level search retaining top `beam_width=64` heuristic states per depth |
 | **3. Single-Solution Local Search** | **SA** | Hamiltonian | Stochastic | Pósa/backbite rotations + subpath rerouting; escapes local minima via cooling schedule $T$ |
@@ -127,7 +127,7 @@ All prefix-based solvers share `solvers/pruning.py` (bitmask flood-fill connecti
 | **5. Evolutionary Computation** | **GA** | Hamiltonian | Stochastic | Population of valid Hamiltonian paths with elitism, tournament selection & Pósa mutation |
 | **6. Constraint Programming / SAT** | **CP-SAT** | Hamiltonian | Deterministic | Google OR-Tools `AddCircuit` + checkpoint position ordering (`num_search_workers=1`) |
 
-*\*Note on A\* / IDA\*: Because every valid Hamiltonian path has identical length ($\text{free\_cells} - 1$), $g + \text{rem}$ is constant and the dead-end/checkpoint terms are non-admissible. In this domain, they operate as weighted heuristic-guided searches with Warnsdorff tie-breaking.*
+*\*Note on A\* / IDA\*: Because every valid Hamiltonian path has identical length ($\text{free cells} - 1$), $g + \text{rem}$ is constant and the dead-end/checkpoint terms are non-admissible. In this domain, they operate as weighted heuristic-guided searches with Warnsdorff tie-breaking.*
 
 ---
 
@@ -145,7 +145,7 @@ Each board awards up to **100 points** per solver, normalized against the best v
 
 If a solver **does not finish** within budget (with `0` violations), it receives a capped progress score:
 
-$$\text{Score}_{\text{progress}} = \min\!\left(30,\; 30 \times \frac{\text{best\_coverage}}{\text{free\_cells}} \times \frac{\text{best\_checkpoints}}{K}\right)$$
+$$\text{Score}_{\text{progress}} = \min\!\left(30,\; 30 \times \frac{\text{best coverage}}{\text{free cells}} \times \frac{\text{best checkpoints}}{K}\right)$$
 
 ---
 
