@@ -5,9 +5,12 @@ from __future__ import annotations
 import base64
 import datetime as dt
 import json
+import os
 import threading
 from pathlib import Path
 from typing import Any
+
+import httpx
 
 from pathfill.analysis.difficulty import analyze_difficulty
 from pathfill.core.board import Board
@@ -274,21 +277,101 @@ def _save_daily_store(store: dict[str, list[dict[str, Any]]]) -> None:
     _DAILY_STORE_PATH.write_text(json.dumps(store, indent=2), encoding="utf-8")
 
 
+def _supabase_config() -> tuple[str, str] | None:
+    url = os.environ.get("SUPABASE_URL", "").strip().rstrip("/")
+    key = os.environ.get("SUPABASE_KEY", "").strip()
+    if url and key:
+        return url, key
+    return None
+
+
+def _supabase_headers(key: str) -> dict[str, str]:
+    headers = {
+        "apikey": key,
+        "Content-Type": "application/json",
+    }
+    # New opaque Supabase keys (`sb_secret_...`) use `apikey` only; legacy JWT keys also use Bearer.
+    if not key.startswith("sb_"):
+        headers["Authorization"] = f"Bearer {key}"
+    return headers
+
+
+def _supabase_fetch_leaderboard(day: str, limit: int = 15) -> list[dict[str, Any]] | None:
+    cfg = _supabase_config()
+    if cfg is None:
+        return None
+    url, key = cfg
+    try:
+        resp = httpx.get(
+            f"{url}/rest/v1/daily_scores",
+            headers=_supabase_headers(key),
+            params={
+                "select": "player,elapsed_ms,moves,submitted_at",
+                "play_date": f"eq.{day}",
+                "order": "elapsed_ms.asc,moves.asc",
+                "limit": str(limit),
+            },
+            timeout=5.0,
+        )
+        resp.raise_for_status()
+        rows = resp.json()
+        return [
+            {
+                "player": str(r["player"]),
+                "elapsed_ms": int(r["elapsed_ms"]),
+                "moves": int(r["moves"]),
+                "submitted_at": str(r["submitted_at"]),
+            }
+            for r in rows
+        ]
+    except Exception:
+        return None
+
+
+def _supabase_insert_score(day: str, entry: dict[str, Any]) -> list[dict[str, Any]] | None:
+    cfg = _supabase_config()
+    if cfg is None:
+        return None
+    url, key = cfg
+    try:
+        resp = httpx.post(
+            f"{url}/rest/v1/daily_scores",
+            headers={**_supabase_headers(key), "Prefer": "return=minimal"},
+            json={
+                "play_date": day,
+                "player": entry["player"],
+                "elapsed_ms": entry["elapsed_ms"],
+                "moves": entry["moves"],
+                "submitted_at": entry["submitted_at"],
+            },
+            timeout=5.0,
+        )
+        resp.raise_for_status()
+        return _supabase_fetch_leaderboard(day, limit=15)
+    except Exception:
+        return None
+
+
 def get_daily_challenge(date_str: str | None = None) -> dict[str, Any]:
     """Return today's deterministic daily puzzle (seed = YYYYMMDD) and its leaderboard."""
     day = _today_str(date_str)
     seed = int(day.replace("-", ""))
     board, _ = generate_level("medium", seed=seed)
     metrics = analyze_difficulty(board, max_nodes=15_000, max_seconds=0.5)
-    with _DAILY_LOCK:
-        store = _load_daily_store()
-        entries = list(store.get(day, []))
-    entries.sort(key=lambda e: (e["elapsed_ms"], e["moves"]))
+
+    entries = _supabase_fetch_leaderboard(day, limit=15)
+    if entries is None:
+        with _DAILY_LOCK:
+            store = _load_daily_store()
+            entries = list(store.get(day, []))
+        entries.sort(key=lambda e: (e["elapsed_ms"], e["moves"]))
+        entries = entries[:15]
+
     return {
         "date": day,
         "seed": seed,
         "board": serialize_board(board, metrics=metrics),
-        "leaderboard": entries[:15],
+        "leaderboard": entries,
     }
 
 
@@ -299,7 +382,7 @@ def submit_daily_score(
     elapsed_ms: int,
     moves: int,
 ) -> dict[str, Any]:
-    """Validate a submitted daily solution and persist to the local daily leaderboard."""
+    """Validate a submitted daily solution and persist to Supabase (if configured) or local JSON."""
     day = _today_str(date_str)
     seed = int(day.replace("-", ""))
     board, _ = generate_level("medium", seed=seed)
@@ -315,16 +398,27 @@ def submit_daily_score(
         "submitted_at": dt.datetime.now(dt.timezone.utc).isoformat(timespec="seconds"),
     }
 
-    with _DAILY_LOCK:
-        store = _load_daily_store()
-        day_list = store.get(day, [])
-        day_list.append(entry)
-        day_list.sort(key=lambda e: (e["elapsed_ms"], e["moves"]))
-        store[day] = day_list[:50]
-        _save_daily_store(store)
-        top = store[day][:15]
+    top = _supabase_insert_score(day, entry)
+    if top is None:
+        with _DAILY_LOCK:
+            store = _load_daily_store()
+            day_list = store.get(day, [])
+            day_list.append(entry)
+            day_list.sort(key=lambda e: (e["elapsed_ms"], e["moves"]))
+            store[day] = day_list[:50]
+            _save_daily_store(store)
+            top = store[day][:15]
 
-    rank = next((i + 1 for i, e in enumerate(top) if e is entry), None)
+    rank = next(
+        (
+            i + 1
+            for i, e in enumerate(top)
+            if e["player"] == entry["player"]
+            and e["elapsed_ms"] == entry["elapsed_ms"]
+            and e["moves"] == entry["moves"]
+        ),
+        None,
+    )
     return {
         "accepted": True,
         "date": day,
