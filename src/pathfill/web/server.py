@@ -26,6 +26,7 @@ from pathfill.web.features import (
     decode_board_code,
     generate_debug_trace,
     get_daily_challenge,
+    get_daily_leaderboard,
     submit_daily_score,
     verify_custom_board,
 )
@@ -154,6 +155,11 @@ def api_debug_trace(req: DebugTraceRequest) -> dict[str, Any]:
 @app.get("/api/daily")
 def api_daily(date: str | None = None) -> dict[str, Any]:
     return get_daily_challenge(date)
+
+
+@app.get("/api/daily/leaderboard")
+def api_daily_leaderboard(date: str | None = None) -> dict[str, Any]:
+    return get_daily_leaderboard(date)
 
 
 @app.post("/api/daily/submit")

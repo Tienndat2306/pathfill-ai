@@ -88,6 +88,19 @@ export async function fetchDailyChallenge(date?: string): Promise<DailyChallenge
   return (await res.json()) as DailyChallengeResponse;
 }
 
+export async function fetchDailyLeaderboard(date?: string): Promise<{
+  date: string;
+  leaderboard: DailyChallengeResponse["leaderboard"];
+}> {
+  const q = date ? `?date=${encodeURIComponent(date)}` : "";
+  const res = await fetch(`/api/daily/leaderboard${q}`);
+  if (!res.ok) throw new Error("Failed to load daily leaderboard");
+  return (await res.json()) as {
+    date: string;
+    leaderboard: DailyChallengeResponse["leaderboard"];
+  };
+}
+
 export async function submitDailyScore(payload: {
   date: string;
   player_name: string;

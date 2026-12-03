@@ -1,9 +1,14 @@
-import React, { useCallback, useEffect, useMemo, useState } from "react";
-import { Calendar, CheckCircle2, Flame, RotateCcw, Send, Trophy, Undo2 } from "lucide-react";
-import { fetchDailyChallenge, submitDailyScore } from "../api";
+import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Calendar, CheckCircle2, ChevronLeft, ChevronRight, Flame, RotateCcw, Send, Trophy, Undo2 } from "lucide-react";
+import { fetchDailyChallenge, fetchDailyLeaderboard, submitDailyScore } from "../api";
 import { countOrderedCheckpoints, evaluateStep, formatTime, makeWallSet } from "../gameLogic";
-import type { DailyChallengeResponse } from "../types";
+import type { DailyChallengeResponse, DailyLeaderboardEntry } from "../types";
 import { DEFAULT_PLAY_GRADIENT, SOLVED_GRADIENT, ZipBoard } from "./ZipBoard";
+
+function shiftIsoDate(dateStr: string, deltaDays: number): string {
+  const ms = new Date(`${dateStr}T00:00:00Z`).getTime() + deltaDays * 86_400_000;
+  return new Date(ms).toISOString().slice(0, 10);
+}
 
 interface StreakStore {
   streak: number;
@@ -52,6 +57,11 @@ export const DailyView: React.FC = () => {
   const [submitting, setSubmitting] = useState(false);
   const [loadError, setLoadError] = useState<string | null>(null);
   const [streakInfo, setStreakInfo] = useState<StreakStore>(() => loadStreak());
+  const [leaderboardDate, setLeaderboardDate] = useState<string>("");
+  const [leaderboard, setLeaderboard] = useState<DailyLeaderboardEntry[]>([]);
+  const [leaderboardLoading, setLeaderboardLoading] = useState(false);
+  const [leaderboardError, setLeaderboardError] = useState<string | null>(null);
+  const lbRequestIdRef = useRef(0);
 
   const loadDaily = useCallback(() => {
     setLoadError(null);
@@ -59,6 +69,9 @@ export const DailyView: React.FC = () => {
       .then((data) => {
         setDaily(data);
         setPath([data.board.start]);
+        setLeaderboardDate(data.date);
+        setLeaderboard(data.leaderboard);
+        setLeaderboardError(null);
       })
       .catch((err) => {
         setLoadError(
@@ -68,6 +81,31 @@ export const DailyView: React.FC = () => {
         );
       });
   }, []);
+
+  const handleSelectLeaderboardDate = useCallback(
+    (nextDate: string) => {
+      if (!daily || !nextDate) return;
+      const clamped = nextDate > daily.date ? daily.date : nextDate;
+      setLeaderboardDate(clamped);
+      setLeaderboardError(null);
+      setLeaderboardLoading(true);
+      const reqId = ++lbRequestIdRef.current;
+      fetchDailyLeaderboard(clamped)
+        .then((res) => {
+          if (reqId !== lbRequestIdRef.current) return;
+          setLeaderboardDate(res.date);
+          setLeaderboard(res.leaderboard);
+        })
+        .catch((err) => {
+          if (reqId !== lbRequestIdRef.current) return;
+          setLeaderboardError(err instanceof Error ? err.message : "Failed to load leaderboard");
+        })
+        .finally(() => {
+          if (reqId === lbRequestIdRef.current) setLeaderboardLoading(false);
+        });
+    },
+    [daily]
+  );
 
   useEffect(() => {
     loadDaily();
@@ -126,6 +164,11 @@ export const DailyView: React.FC = () => {
         moves: Math.max(1, moves),
       });
       setDaily((prev) => (prev ? { ...prev, leaderboard: res.leaderboard } : prev));
+      lbRequestIdRef.current += 1;
+      setLeaderboardDate(daily.date);
+      setLeaderboard(res.leaderboard);
+      setLeaderboardError(null);
+      setLeaderboardLoading(false);
       setSubmitted(true);
     } catch (err) {
       setFeedback(err instanceof Error ? err.message : "Failed to submit score");
@@ -277,18 +320,69 @@ export const DailyView: React.FC = () => {
 
         {/* Daily Leaderboard */}
         <div className="lg:col-span-5 p-5 rounded-2xl bg-card border border-border shadow-sm">
-          <div className="flex items-center gap-2 mb-4">
-            <Trophy className="w-5 h-5 text-amber-500" />
-            <h2 className="font-bold text-base">Today&apos;s Leaderboard ({daily.date})</h2>
+          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
+            <div className="flex items-center gap-2">
+              <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
+              <h2 className="font-bold text-base">
+                {leaderboardDate === daily.date
+                  ? "Today's Leaderboard"
+                  : "Leaderboard History"}
+              </h2>
+            </div>
+
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                title="Previous day"
+                onClick={() => handleSelectLeaderboardDate(shiftIsoDate(leaderboardDate || daily.date, -1))}
+                className="p-1.5 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+              >
+                <ChevronLeft className="w-3.5 h-3.5" />
+              </button>
+              <input
+                type="date"
+                aria-label="Leaderboard date"
+                value={leaderboardDate || daily.date}
+                max={daily.date}
+                onChange={(e) => handleSelectLeaderboardDate(e.target.value)}
+                className="px-2 py-1 rounded-lg border border-border bg-background text-xs font-mono tabular-nums text-foreground"
+              />
+              <button
+                type="button"
+                title="Next day"
+                disabled={(leaderboardDate || daily.date) >= daily.date}
+                onClick={() => handleSelectLeaderboardDate(shiftIsoDate(leaderboardDate || daily.date, 1))}
+                className="p-1.5 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none"
+              >
+                <ChevronRight className="w-3.5 h-3.5" />
+              </button>
+              {leaderboardDate && leaderboardDate !== daily.date && (
+                <button
+                  type="button"
+                  onClick={() => handleSelectLeaderboardDate(daily.date)}
+                  className="ml-1 px-2 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
+                >
+                  Today
+                </button>
+              )}
+            </div>
           </div>
 
-          {daily.leaderboard.length === 0 ? (
+          {leaderboardError ? (
+            <p className="text-xs text-coral-600 py-8 text-center">{leaderboardError}</p>
+          ) : leaderboardLoading ? (
             <p className="text-xs text-muted-foreground py-8 text-center">
-              No scores yet today — be the first to solve and claim #1!
+              Loading leaderboard for {leaderboardDate}...
+            </p>
+          ) : leaderboard.length === 0 ? (
+            <p className="text-xs text-muted-foreground py-8 text-center">
+              {leaderboardDate === daily.date
+                ? "No scores yet today — be the first to solve and claim #1!"
+                : `No scores recorded for ${leaderboardDate}.`}
             </p>
           ) : (
             <div className="space-y-1.5">
-              {daily.leaderboard.map((entry, idx) => (
+              {leaderboard.map((entry, idx) => (
                 <div
                   key={`${entry.player}-${entry.submitted_at}-${idx}`}
                   className="flex items-center justify-between px-3 py-2 rounded-lg bg-secondary/50 text-xs"

@@ -352,26 +352,35 @@ def _supabase_insert_score(day: str, entry: dict[str, Any]) -> list[dict[str, An
         return None
 
 
+def get_daily_leaderboard(date_str: str | None = None, limit: int = 15) -> dict[str, Any]:
+    """Return the leaderboard entries for a given date (defaults to today)."""
+    day = _today_str(date_str)
+    entries = _supabase_fetch_leaderboard(day, limit=limit)
+    if entries is None:
+        with _DAILY_LOCK:
+            store = _load_daily_store()
+            entries = list(store.get(day, []))
+        entries.sort(key=lambda e: (e["elapsed_ms"], e["moves"]))
+        entries = entries[:limit]
+    return {
+        "date": day,
+        "leaderboard": entries,
+    }
+
+
 def get_daily_challenge(date_str: str | None = None) -> dict[str, Any]:
     """Return today's deterministic daily puzzle (seed = YYYYMMDD) and its leaderboard."""
     day = _today_str(date_str)
     seed = int(day.replace("-", ""))
     board, _ = generate_level("medium", seed=seed)
     metrics = analyze_difficulty(board, max_nodes=15_000, max_seconds=0.5)
-
-    entries = _supabase_fetch_leaderboard(day, limit=15)
-    if entries is None:
-        with _DAILY_LOCK:
-            store = _load_daily_store()
-            entries = list(store.get(day, []))
-        entries.sort(key=lambda e: (e["elapsed_ms"], e["moves"]))
-        entries = entries[:15]
+    lb = get_daily_leaderboard(day, limit=15)
 
     return {
         "date": day,
         "seed": seed,
         "board": serialize_board(board, metrics=metrics),
-        "leaderboard": entries,
+        "leaderboard": lb["leaderboard"],
     }
 
 

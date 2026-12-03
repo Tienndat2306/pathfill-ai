@@ -186,4 +186,14 @@ def test_daily_challenge_and_submit_validation() -> None:
     assert sub.json()["accepted"] is True
     assert any(e["player"] == "TestRunner" for e in sub.json()["leaderboard"])
 
+    lb = client.get("/api/daily/leaderboard?date=2026-05-01")
+    assert lb.status_code == 200
+    lb_data = lb.json()
+    assert lb_data["date"] == "2026-05-01"
+    assert any(e["player"] == "TestRunner" for e in lb_data["leaderboard"])
+
+    empty_lb = client.get("/api/daily/leaderboard?date=2020-01-01")
+    assert empty_lb.status_code == 200
+    assert empty_lb.json() == {"date": "2020-01-01", "leaderboard": []}
+
 
