@@ -2,12 +2,11 @@
 
 [![Python 3.11+](https://img.shields.io/badge/python-3.11%2B-3776AB?logo=python&logoColor=white)](https://www.python.org/)
 [![FastAPI + React](https://img.shields.io/badge/Web%20UI-FastAPI%20%2B%20React-009688)](https://fastapi.tiangolo.com/)
-[![Pygame-CE](https://img.shields.io/badge/Desktop%20UI-pygame--ce-2ea44f)](https://pyga.me/)
 [![OR-Tools CP-SAT](https://img.shields.io/badge/Solver-OR--Tools%20CP--SAT-4285F4)](https://developers.google.com/optimization)
 [![Tests](https://img.shields.io/badge/tests-pytest-brightgreen)](#testing)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**PathFill AI** is an interactive constrained Hamiltonian grid-path puzzle game and a **10-algorithm AI benchmarking arena** (covering **6 search & optimization paradigms**) built in Python with both a modern **FastAPI + React Web UI** and a **Pygame Desktop UI**.
+**PathFill AI** is an interactive constrained Hamiltonian grid-path puzzle game and a **10-algorithm AI benchmarking arena** (covering **6 search & optimization paradigms**) built in Python with a modern **FastAPI + React Web UI** and headless CLI tools.
 
 > **Disclaimer:** PathFill AI is inspired by grid path-fill logic puzzles. All puzzles are **100% procedurally generated** with deterministic seeds; this project contains no third-party puzzle data and is **not affiliated with LinkedIn**.
 
@@ -80,13 +79,13 @@ Given an $H \times W$ grid with obstacles, inter-cell walls, and numbered checkp
   - **Daily Challenge (`Daily`):** Deterministic daily puzzle (`seed = YYYYMMDD`) with local win-streak tracking and server-validated daily leaderboard.
   - **Custom Level Editor (`Editor`):** Draw custom `4×4`–`10×10` grids with checkpoints, obstacles, and walls; verify solvability & unique solution (`count_solutions`); generate shareable `/?puzzle=...` URLs/codes; or launch straight into Play / 10-AI Race.
   - **Step-by-Step Pruning Debugger (`Debugger`):** Inspect every DFS step, backtrack, and pruning decision directly on the grid (highlighting dead-ends, disconnected components, checkerboard parity mismatches, and checkpoint bounds).
-- **Desktop Pygame UI, Headless CLI & Docker Ready:** Full offline Pygame Play/Race screens, terminal headless racing, automated CSV + Matplotlib benchmarking, and multi-stage `Dockerfile` for one-command deployment.
+- **Headless CLI & Docker Ready:** Terminal headless racing, automated CSV + Matplotlib benchmarking, and multi-stage `Dockerfile` for one-command deployment.
 
 ---
 
 ## Architecture & Three-Layer Constraint Guard
 
-`core/` has **zero dependency on any UI**, allowing all 10 solvers to run identically across the Web server, Pygame desktop app, CLI, benchmark runner, and test suite.
+`core/` has **zero dependency on any UI**, allowing all 10 solvers to run identically across the Web server, CLI, benchmark runner, and test suite.
 
 ```mermaid
 flowchart LR
@@ -96,7 +95,6 @@ flowchart LR
     SOLVERS -->|StepEvent stream| GUARD[core.ConstraintGuard\nLayer 2 Runtime Check]
     GUARD -->|Final path| VAL[rules.validate_path\nLayer 3 Independent Check]
     GUARD --> WEB[Web UI\nFastAPI + WebSocket + React]
-    GUARD --> UI[Desktop UI\nPygame Play & Race]
     GUARD --> BENCH[Analysis & Benchmark\nScoring + CSV + Charts]
 ```
 
@@ -215,16 +213,8 @@ cd web && npm install && npm run build && cd ..
 python -m pathfill
 python -m pathfill web --port 8000 --no-browser
 
-# Desktop Pygame Play mode (human + hints + AI auto-solve)
-python -m pathfill play --level easy
-python -m pathfill play --level medium --seed 42
-
-# Desktop Pygame AI Race mode
-python -m pathfill race --level hard --seed 42
-python -m pathfill race --level expert --rounds 5
-
 # Headless 10-solver AI Race in terminal (exact CPU metrics)
-python -m pathfill race --level medium --seed 42 --rounds 3 --headless
+python -m pathfill race --level medium --seed 42 --rounds 3
 
 # Inspect a generated board & its difficulty metrics
 python -m pathfill inspect --level medium --seed 42
@@ -256,27 +246,26 @@ docker run --rm -p 8000:8000 pathfill-ai
 
 ## Controls & Shortcuts
 
-### Play Mode (Web & Pygame)
+### Play Mode
 - **Left-click & drag** (or **Arrow keys / WASD**): Extend or backtrack the path.
 - **`Z` / `Backspace`**: Undo last move.
 - **`C`**: Clear path back to checkpoint `1`.
 - **`H`**: Show a Hint with a short structural explanation.
 - **`S`**: Watch the AI solve the current board.
 - **`N`**: Generate a new board at the current difficulty.
-- **`Esc`** *(Pygame)*: Return to Main Menu.
 
-### AI Race Mode (Web & Pygame)
-- **Solver Selector Bar** *(Web)*: Toggle individual solvers or switch between `All 10` and `Core 5`.
-- **`Space`** *(Pygame)* / **Start Race** *(Web)*: Start / Pause / Advance to next round.
-- **`G`** / **Generate**: Generate a new random board.
-- **`R`** / **Reset**: Reset current round with the same seed.
+### AI Race Mode
+- **Solver Selector Bar**: Toggle individual solvers or switch between `All 10` and `Core 5`.
+- **Start Race**: Start / Pause / Advance to next round.
+- **Generate**: Generate a new random board.
+- **Reset**: Reset current round with the same seed.
 - **Toolbar buttons**: Switch difficulty (`Easy`–`Insane`), animation speed (`1x`, `5x`, `25x`, `100x`), and `Best of 1 / 3 / 5`.
 
 ---
 
 ## Testing
 
-Run the full test suite (rules, guard, generator, all 10 solvers, zero-violation invariant, scoring, difficulty, CLI, benchmark, headless Pygame UI smoke tests, and FastAPI/WebSocket integration tests):
+Run the full test suite (rules, guard, generator, all 10 solvers, zero-violation invariant, scoring, difficulty, CLI, benchmark, and FastAPI/WebSocket integration tests):
 
 ```bash
 python -m pytest -v
@@ -323,16 +312,11 @@ pathfill-ai/
 │   ├── analysis/
 │   │   ├── scoring.py        # 0-100 AI Race scoring & Best-of-N aggregation
 │   │   └── difficulty.py     # Instrumented DFS difficulty analyzer
-│   ├── web/
-│   │   ├── server.py         # FastAPI REST + WebSocket backend & SPA hosting
-│   │   ├── features.py       # Custom editor verify/decode, pruning debugger & daily challenge
-│   │   ├── race_session.py   # Multi-solver lockstep WebSocket race manager
-│   │   └── serializers.py    # Board, hint, and score JSON serializers
-│   └── ui/
-│       ├── widgets.py        # Theme, Button widget & shared Board renderer
-│       ├── play_screen.py    # Interactive Human Play screen (Pygame)
-│       ├── race_screen.py    # Dynamic multi-panel AI Race screen (Pygame)
-│       └── app.py            # Main Menu & Pygame window loop
+│   └── web/
+│       ├── server.py         # FastAPI REST + WebSocket backend & SPA hosting
+│       ├── features.py       # Custom editor verify/decode, pruning debugger & daily challenge
+│       ├── race_session.py   # Multi-solver lockstep WebSocket race manager
+│       └── serializers.py    # Board, hint, and score JSON serializers
 ├── web/                      # React 19 + TypeScript + Tailwind + Vite frontend
 ├── benchmarks/
 │   ├── run_benchmark.py      # Headless 10-solver benchmark & chart generator
@@ -342,7 +326,6 @@ pathfill-ai/
     ├── test_generator_and_dfs.py
     ├── test_solvers_and_invariant.py
     ├── test_scoring_and_difficulty.py
-    ├── test_ui_smoke.py
     └── test_web_api.py
 ```
 

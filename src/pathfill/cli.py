@@ -100,18 +100,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_web.add_argument("--port", type=int, default=8000)
     p_web.add_argument("--no-browser", action="store_true", help="Do not automatically open browser")
 
-    # play
-    p_play = sub.add_parser("play", help="Launch interactive human play mode (Pygame UI)")
-    p_play.add_argument("--level", choices=list(PRESETS.keys()), default="easy")
-    p_play.add_argument("--seed", type=int, default=None)
-
     # race
-    p_race = sub.add_parser("race", help="Run 5-AI Race mode (Pygame UI or --headless)")
+    p_race = sub.add_parser("race", help="Run headless AI Race mode and print standings")
     p_race.add_argument("--level", choices=list(PRESETS.keys()), default="medium")
     p_race.add_argument("--seed", type=int, default=None)
     p_race.add_argument("--rounds", type=int, default=1)
     p_race.add_argument("--timeout", type=float, default=10.0)
-    p_race.add_argument("--headless", action="store_true", help="Run without Pygame UI and print standings")
+    p_race.add_argument("--headless", action="store_true", help="Kept for backward compatibility (race always runs headless)")
 
     # bench
     p_bench = sub.add_parser("bench", help="Run headless benchmark and generate CSV + charts")
@@ -134,18 +129,9 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     if args.command is None:
-        try:
-            from pathfill.web.server import launch_web_server
+        from pathfill.web.server import launch_web_server
 
-            return launch_web_server()
-        except ImportError:
-            try:
-                from pathfill.ui.app import launch_app
-
-                return launch_app(initial_mode="menu")
-            except ImportError:
-                parser.print_help()
-                return 0
+        return launch_web_server()
 
     if args.command == "web":
         from pathfill.web.server import launch_web_server
@@ -169,30 +155,7 @@ def main(argv: list[str] | None = None) -> int:
         return 0
 
     if args.command == "race":
-        if args.headless:
-            return _run_headless_race(args.level, args.seed, args.rounds, args.timeout)
-        try:
-            from pathfill.ui.app import launch_app
-
-            return launch_app(
-                initial_mode="race",
-                level=args.level,
-                seed=args.seed,
-                rounds=args.rounds,
-                timeout=args.timeout,
-            )
-        except ImportError:
-            print("Pygame UI not installed yet; falling back to --headless mode.", file=sys.stderr)
-            return _run_headless_race(args.level, args.seed, args.rounds, args.timeout)
-
-    if args.command == "play":
-        try:
-            from pathfill.ui.app import launch_app
-
-            return launch_app(initial_mode="play", level=args.level, seed=args.seed)
-        except ImportError:
-            print("Pygame UI module is not available yet. Run Stage 6 to enable UI.", file=sys.stderr)
-            return 1
+        return _run_headless_race(args.level, args.seed, args.rounds, args.timeout)
 
     if args.command == "bench":
         # Support running whether benchmarks/ is in CWD or repo root

@@ -8,12 +8,12 @@ version = "0.1.0"
 description = "PathFill AI: Hamiltonian grid path puzzle with 10 AI solvers and AI Race mode"
 requires-python = ">=3.11"
 dependencies = [
-    "pygame-ce>=2.5",
     "numpy>=1.26",
     "matplotlib>=3.8",
     "pandas>=2.1",
     "fastapi>=0.115",
     "uvicorn[standard]>=0.32",
+    "httpx>=0.27",
     "ortools>=9.11",
 ]
 
