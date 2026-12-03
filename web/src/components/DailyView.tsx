@@ -320,22 +320,22 @@ export const DailyView: React.FC = () => {
 
         {/* Daily Leaderboard */}
         <div className="lg:col-span-5 p-5 rounded-2xl bg-card border border-border shadow-sm">
-          <div className="flex flex-wrap items-center justify-between gap-2 mb-4">
-            <div className="flex items-center gap-2">
-              <Trophy className="w-5 h-5 text-amber-500 shrink-0" />
-              <h2 className="font-bold text-base">
+          <div className="flex items-center justify-between gap-2 mb-3">
+            <div className="flex items-center gap-1.5 min-w-0">
+              <Trophy className="w-4 h-4 sm:w-5 sm:h-5 text-amber-500 shrink-0" />
+              <h2 className="font-bold text-sm sm:text-base truncate">
                 {leaderboardDate === daily.date
                   ? "Today's Leaderboard"
                   : "Leaderboard History"}
               </h2>
             </div>
 
-            <div className="flex items-center gap-1">
+            <div className="flex items-center gap-1 shrink-0">
               <button
                 type="button"
                 title="Previous day"
                 onClick={() => handleSelectLeaderboardDate(shiftIsoDate(leaderboardDate || daily.date, -1))}
-                className="p-1.5 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
+                className="p-1 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
@@ -345,28 +345,31 @@ export const DailyView: React.FC = () => {
                 value={leaderboardDate || daily.date}
                 max={daily.date}
                 onChange={(e) => handleSelectLeaderboardDate(e.target.value)}
-                className="px-2 py-1 rounded-lg border border-border bg-background text-xs font-mono tabular-nums text-foreground"
+                className="w-[118px] px-1.5 py-1 rounded-lg border border-border bg-background text-[11px] font-mono tabular-nums text-foreground"
               />
               <button
                 type="button"
                 title="Next day"
                 disabled={(leaderboardDate || daily.date) >= daily.date}
                 onClick={() => handleSelectLeaderboardDate(shiftIsoDate(leaderboardDate || daily.date, 1))}
-                className="p-1.5 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none"
+                className="p-1 rounded-lg border border-border bg-background hover:bg-secondary text-muted-foreground hover:text-foreground transition-colors disabled:opacity-40 disabled:pointer-events-none"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
-              {leaderboardDate && leaderboardDate !== daily.date && (
-                <button
-                  type="button"
-                  onClick={() => handleSelectLeaderboardDate(daily.date)}
-                  className="ml-1 px-2 py-1 rounded-lg bg-primary/10 text-primary text-xs font-semibold hover:bg-primary/20 transition-colors"
-                >
-                  Today
-                </button>
-              )}
             </div>
           </div>
+
+          {leaderboardDate && leaderboardDate !== daily.date && (
+            <div className="flex justify-end -mt-1.5 mb-3">
+              <button
+                type="button"
+                onClick={() => handleSelectLeaderboardDate(daily.date)}
+                className="px-2 py-0.5 rounded-md bg-primary/10 text-primary text-[11px] font-semibold hover:bg-primary/20 transition-colors"
+              >
+                Back to Today
+              </button>
+            </div>
+          )}
 
           {leaderboardError ? (
             <p className="text-xs text-coral-600 py-8 text-center">{leaderboardError}</p>
